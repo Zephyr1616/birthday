@@ -2081,7 +2081,7 @@
   /* 打开后的信：两张手稿纸叠放，从信封里长出来 */
 
   /* 打开后的信：两张手稿纸叠放 */
-  .lt-card { position: absolute; left: 50%; top: 50%; width: min(92vw, 790px); height: auto; max-height: min(78vh, 640px);
+  .lt-card { position: absolute; left: 50%; top: 50%; width: min(88vw, 540px); height: auto; max-height: min(84vh, 720px);
     transform: translate(-50%,-50%) scale(.9); opacity: 0; z-index: 9; pointer-events: none;
     transition: opacity .55s ease, transform .82s cubic-bezier(.22,.8,.26,1); }
   .letter-scene.cardin .lt-card { opacity: 1; transform: translate(-50%,-50%) scale(1); pointer-events: auto;
@@ -2102,7 +2102,7 @@
     transform: translate(-19px,-21px) rotate(-1.05deg);
     filter: brightness(.90) saturate(.92);
     box-shadow: 0 12px 26px rgba(72,60,40,.20); }
-  .lt-page-front { position: relative; inset: auto; display: flex; flex-direction: column; min-height: min(59vh, 484px);
+  .lt-page-front { position: relative; inset: auto; display: flex; flex-direction: column; min-height: min(64vh, 560px);
     box-shadow: 0 22px 46px rgba(62,50,30,.28), 0 1px 0 rgba(255,255,255,.5) inset; }
   .lt-frame { position: absolute; inset: 14px; border: 1px solid rgba(120,102,72,.22); pointer-events: none; }
   .lt-frame::after { content: ""; position: absolute; inset: 4px; border: 1px solid rgba(120,102,72,.10); }
@@ -2110,11 +2110,24 @@
     font-family: Georgia, "Times New Roman", serif; font-size: 10px; letter-spacing: .3em;
     color: #8D7C5E; opacity: .78; }
 
-  .lt-sheets { position: relative; flex: 1 1 auto; min-height: 0; display: flex; align-items: stretch;
-    gap: 0; }
-  .lt-sheets::after { content: ""; position: absolute; left: 50%; top: 12%; bottom: 10%;
-    border-left: 1px dashed rgba(120,102,72,.20); pointer-events: none; }
-  .lt-letter { flex: 1 1 0; min-width: 0; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch;
+  /* 一张纸，两页：写满第一页自动翻到第二页，也能手动来回 */
+  .lt-sheets { position: relative; flex: 1 1 auto; min-height: 0; perspective: 1500px; }
+  .lt-sheets::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+    background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.60) 43%,
+      rgba(120,102,72,.13) 52%, rgba(255,255,255,0) 70%); }
+  .lt-sheets.turn::after { animation: ltSweep .84s cubic-bezier(.3,.7,.3,1) both; }
+  @keyframes ltSweep {
+    0% { opacity: 0; transform: translateX(-66%) }
+    32% { opacity: .95 }
+    100% { opacity: 0; transform: translateX(66%) }
+  }
+  .lt-leaf { position: absolute; inset: 0; display: flex; flex-direction: column;
+    opacity: 0; visibility: hidden; transform-origin: 0% 50%;
+    transition: opacity .5s ease, transform .8s cubic-bezier(.22,.8,.28,1), visibility .8s; }
+  .lt-leaf-a { transform: rotateY(-12deg) translateX(-3.6%); }
+  .lt-leaf-b { transform: rotateY(10deg) translateX(4%); }
+  .lt-leaf.active { opacity: 1; visibility: visible; transform: none; z-index: 2; }
+  .lt-letter { flex: 1 1 auto; min-width: 0; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch;
     padding: clamp(44px, 6.4vw, 58px) clamp(20px, 3.2vw, 34px) 4px;
     font-family: "Songti SC", "STSong", SimSun, "Noto Serif SC", "Source Han Serif SC", serif;
     font-size: clamp(13.2px, 1.96vw, 15.2px); line-height: 1.98; color: #414A5C; letter-spacing: .045em;
@@ -2125,16 +2138,24 @@
   .lt-letter-b { padding-top: clamp(44px, 6.4vw, 58px); }
   @media (max-width: 880px) {
     .lt-card { width: min(88vw, 430px); max-height: min(84vh, 700px); }
-    .lt-sheets { flex-direction: column; overflow: auto; }
-    .lt-sheets::after { display: none; }
-    .lt-letter { flex: 0 0 auto; overflow: visible; }
-    .lt-letter-b { padding-top: 6px; }
   }
+
+  .lt-pager { position: relative; z-index: 4; display: flex; align-items: center;
+    justify-content: space-between; gap: 12px; height: 24px; margin-bottom: clamp(14px, 2.1vw, 20px);
+    padding: 0 clamp(20px, 3.4vw, 34px); pointer-events: none; }
+  .lt-pbtn { pointer-events: auto; margin: 0; padding: 0 1px 2px; background: none; border: 0;
+    border-bottom: 1px solid rgba(141,124,94,.26); cursor: pointer;
+    font-family: "Songti SC", "STSong", SimSun, serif; font-size: clamp(10.6px, 1.5vw, 11.8px);
+    letter-spacing: .16em; color: #8D7C5E; opacity: 0; visibility: hidden;
+    transition: opacity .45s ease, visibility .45s ease; }
+  .lt-pbtn.show { opacity: .78; visibility: visible; }
+  .lt-pbtn:active { opacity: 1; }
+  .lt-pbtn:focus-visible { outline: 1px dotted rgba(141,124,94,.5); outline-offset: 3px; }
   .lt-ch { display: inline-block; white-space: pre; opacity: 0; text-indent: 0; }
   .lt-ch.on { animation: ltChIn .52s cubic-bezier(.25,.8,.3,1) both; }
   @keyframes ltChIn { from { opacity: 0; transform: translateY(5px); filter: blur(1.6px) } to { opacity: 1; transform: none; filter: blur(0) } }
 
-  .lt-sign { padding: 6px clamp(30px, 6.4vw, 44px) clamp(28px, 5.4vw, 38px); text-align: right; opacity: 0;
+  .lt-sign { flex: 0 0 auto; padding: 8px clamp(20px, 3.2vw, 34px) 10px; text-align: right; opacity: 0;
     font-family: "Songti SC", "STSong", SimSun, serif; font-size: clamp(12px, 1.8vw, 13.6px);
     color: #6D6553; letter-spacing: .08em; }
   .lt-sign.on { animation: ltLine 1s ease both; }
@@ -3810,11 +3831,19 @@
         <div class="lt-page lt-page-front">
           <div class="lt-frame"></div>
           <div class="lt-mark">[ 02 ]</div>
-          <div class="lt-sheets">
-            <div class="lt-letter" id="ltLetter"></div>
-            <div class="lt-letter lt-letter-b" id="ltLetter2"></div>
+          <div class="lt-sheets" id="ltSheets">
+            <div class="lt-leaf lt-leaf-a active" id="ltLeafA">
+              <div class="lt-letter" id="ltLetter"></div>
+            </div>
+            <div class="lt-leaf lt-leaf-b" id="ltLeafB">
+              <div class="lt-letter lt-letter-b" id="ltLetter2"></div>
+              <div class="lt-sign" id="ltSign">—— 洪紫琴 · 2026.12.28</div>
+            </div>
           </div>
-          <div class="lt-sign" id="ltSign">—— 洪紫琴 · 2026.12.28</div>
+          <div class="lt-pager">
+            <button class="lt-pbtn" id="ltPrev" type="button">← 第一页</button>
+            <button class="lt-pbtn" id="ltNext" type="button">第 二 页 →</button>
+          </div>
         </div>
       </div>
 
@@ -8147,6 +8176,7 @@
 
   var typingTimer = null;
   var typingPage = 1;
+  var aTyped = false, pageBTyped = false, curPage = 1, autoTurnTimer = 0;
 
   /* 一页纸：逐字写入（animate=false 时一次写满） */
   function buildPage(host, paras, animate, done) {
@@ -8195,13 +8225,53 @@
   }
 
   function typeLetter() {
-    var h1 = document.getElementById('ltLetter');
-    var h2 = document.getElementById('ltLetter2');
-    typingPage = 1;
-    buildPage(h1, LETTER_A, true, function () {
-      typingPage = 2;
-      buildPage(h2, LETTER_B, true, afterAll);
+    aTyped = false; pageBTyped = false;
+    showPage(1, false);
+    buildPage(document.getElementById('ltLetter'), LETTER_A, true, function () {
+      aTyped = true; syncPager();
+      clearTimeout(autoTurnTimer);
+      autoTurnTimer = setTimeout(function () {
+        if (state !== 'typing') return;
+        showPage(2, true);
+        typePageB();
+      }, 6200);
     });
+  }
+
+  /* 第二页：接着往下写 */
+  function typePageB() {
+    if (pageBTyped) return;
+    pageBTyped = true;
+    buildPage(document.getElementById('ltLetter2'), LETTER_B, true, afterAll);
+  }
+
+  /* 翻页：n=1 第二页回到第一页，n=2 翻到第二页 */
+  function showPage(n, sweep) {
+    var a = document.getElementById('ltLeafA');
+    var b = document.getElementById('ltLeafB');
+    if (!a || !b) return;
+    curPage = n;
+    if (n === 1) { a.classList.add('active'); b.classList.remove('active'); }
+    else { b.classList.add('active'); a.classList.remove('active'); }
+    if (sweep) {
+      var sh = document.getElementById('ltSheets');
+      if (sh) { sh.classList.remove('turn'); void sh.offsetWidth; sh.classList.add('turn'); }
+    }
+    syncPager();
+    syncFoldHint();
+  }
+
+  function syncPager() {
+    var prev = document.getElementById('ltPrev');
+    var next = document.getElementById('ltNext');
+    if (prev) prev.classList.toggle('show', curPage === 2);
+    if (next) next.classList.toggle('show', curPage === 1 && aTyped);
+  }
+
+  function syncFoldHint() {
+    var f = document.querySelector('.lt-foldhint');
+    if (!f) return;
+    f.textContent = curPage === 1 ? '轻触信纸 · 翻 页' : '轻触信纸 · 收 起';
   }
 
   function afterAll() {
@@ -8237,15 +8307,16 @@
     shell.classList.add('read');
   }
 
-  /* 还没打完就想走 → 一次点完，落到 read */
+  /* 还没打完就想走 → 一次点完，停在当前页 */
   function finishTyping() {
     if (state !== 'typing') return;
     clearTimeout(typingTimer);
-    var h1 = document.getElementById('ltLetter');
-    var h2 = document.getElementById('ltLetter2');
-    buildPage(h1, LETTER_A, false, function () {
-      buildPage(h2, LETTER_B, false, afterAll);
-    });
+    clearTimeout(autoTurnTimer);
+    buildPage(document.getElementById('ltLetter'), LETTER_A, false);
+    buildPage(document.getElementById('ltLetter2'), LETTER_B, false);
+    aTyped = true; pageBTyped = true;
+    syncPager();
+    afterAll();
   }
 
   /* 收信：字迹退去 + 信纸缩回封口 + 封盖合上 */
@@ -8289,7 +8360,9 @@
   function resetLetter() {
     clearTimers();
     clearTimeout(typingTimer);
+    clearTimeout(autoTurnTimer);
     state = 'idle';
+    aTyped = false; pageBTyped = false; curPage = 1;
     shell.classList.remove('open', 'flap', 'cardin', 'read', 'folding', 'sealed', 'leaving', 'asking', 'run');
     setHint(HINT_IDLE);
     var host = document.getElementById('ltLetter');
@@ -8298,6 +8371,17 @@
     if (host2) host2.innerHTML = '';
     var sign = document.getElementById('ltSign');
     if (sign) sign.classList.remove('on');
+    var a = document.getElementById('ltLeafA');
+    var b = document.getElementById('ltLeafB');
+    if (a) a.classList.add('active');
+    if (b) b.classList.remove('active');
+    var prev = document.getElementById('ltPrev');
+    var next = document.getElementById('ltNext');
+    if (prev) prev.classList.remove('show');
+    if (next) next.classList.remove('show');
+    var sh = document.getElementById('ltSheets');
+    if (sh) sh.classList.remove('turn');
+    syncFoldHint();
   }
 
   var env = document.getElementById('ltEnv');
@@ -8319,11 +8403,29 @@
 
   var cardEl = document.getElementById('ltCard');
   if (cardEl) {
-    cardEl.addEventListener('click', function () {
-      if (state === 'typing') finishTyping();          /* 没有「下一幕」了，点纸＝一次写完 */
-      else if (state === 'read') foldLetter();
+    cardEl.addEventListener('click', function (e) {
+      if (e.target && e.target.closest && e.target.closest('.lt-pbtn')) return;
+      if (state === 'typing') finishTyping();            /* 没有「下一幕」了，点纸＝一次写完 */
+      else if (state === 'read') {
+        if (curPage === 1) { showPage(2, true); typePageB(); }   /* 还没翻过就往后翻 */
+        else foldLetter();
+      }
     });
   }
+
+  var nextBtn = document.getElementById('ltNext');
+  if (nextBtn) nextBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    clearTimeout(autoTurnTimer);
+    if (!aTyped) return;
+    showPage(2, true);
+    typePageB();
+  });
+  var prevBtn = document.getElementById('ltPrev');
+  if (prevBtn) prevBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    showPage(1, true);
+  });
 
   /* 门控：读完之后，滚轮 / 方向键 / 下一幕 先收信，不直接跳幕 */
   function gate(e) {
@@ -8360,6 +8462,7 @@
     stopDust();
     resetLetter();
   }
+
 
   var isOn = false;
   function onScene(e) {
