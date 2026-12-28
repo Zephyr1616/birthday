@@ -527,6 +527,25 @@
   }
   .box-group.open ~ .gift-hint { opacity: 0; }
 
+  .gift-ear {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: "Songti SC", "Noto Serif SC", "STSong", "SimSun", serif;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--ink-soft);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.8s ease;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .gift-scene.entered .gift-ear { opacity: .5; transition-delay: .35s; }
+  .gift-scene.opened .gift-hint,
+  .gift-scene.opened .gift-ear { opacity: 0 !important; animation: none !important; }
+
   /* ===== 第一幕补充层：光影 / 桌面物件 / 前景虚化 / 使用痕迹 ===== */
 
   /* --- 斜射窗光 --- */
@@ -3715,6 +3734,7 @@
       <div class="box-beam" id="boxBeam"></div>
 
       <div class="gift-hint">轻触盒子 · 翻开</div>
+      <div class="gift-ear" id="giftEar">建议佩戴耳机</div>
       <div class="gift-noise"></div>
 
     </div>
@@ -4116,8 +4136,6 @@
 <div id="gift-transition"><canvas id="gt-canvas"></canvas></div>
 
 
-<div id="progress"></div>
-<button id="skip">跳过 →</button>
 <button id="next-btn">下一幕 →</button>
 
 <audio id="bgm" src="assets/audio/bgm.mp3" loop preload="auto" playsinline></audio>
@@ -4152,13 +4170,13 @@
   let current = 0;
   let transitioning = false;
 
-  const dots = scenes.map((scene, i) => {
+  const dots = progress ? scenes.map((scene, i) => {
     const d = document.createElement('span');
     d.className = 'dot';
     d.addEventListener('click', () => goTo(i));
     progress.appendChild(d);
     return d;
-  });
+  }) : [];
 
   function goTo(i, force) {
     i = Math.max(0, Math.min(scenes.length - 1, i));
@@ -4214,41 +4232,12 @@
   }
   function prev() { goTo(current - 1); }
 
-  dots[0].classList.add('active');
+  if (dots[0]) dots[0].classList.add('active');
   body.classList.add('scene-gift');
   nextBtn.addEventListener('click', next);
-  skipBtn.addEventListener('click', () => goTo(scenes.length - 1));
+  if (skipBtn) skipBtn.addEventListener('click', () => goTo(scenes.length - 1));
 
-  let wheelLock = false;
-  window.addEventListener('wheel', (e) => {
-    if (wheelLock) return;
-    const cf = e.target.closest && e.target.closest('.case-frame');
-    if (cf && cf.scrollHeight > cf.clientHeight + 2) return; /* 展示柜内部滚动不切幕 */
-    const dir = e.deltaY > 0 ? 1 : -1;
-    if (dir === 1 && scenes[current].dataset.id === 'cake' && window.CakeScene && window.CakeScene.overview) { window.CakeScene.openSelect(); return; }
-    if ((dir === 1 && current === scenes.length - 1) || (dir === -1 && current === 0)) return;
-    wheelLock = true; setTimeout(() => (wheelLock = false), 900);
-    dir === 1 ? next() : prev();
-  }, { passive: true });
-
-  window.addEventListener('keydown', (e) => {
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-    if (['ArrowDown','ArrowRight',' '].includes(e.key)) { e.preventDefault(); next(); }
-    else if (['ArrowUp','ArrowLeft'].includes(e.key)) { e.preventDefault(); prev(); }
-  });
-
-  let touchStartY = 0, touchInScrollCase = false;
-  window.addEventListener('touchstart', e => {
-    touchStartY = e.touches[0].clientY;
-    const cf = e.target.closest && e.target.closest('.case-frame');
-    touchInScrollCase = !!(cf && cf.scrollHeight > cf.clientHeight + 2);
-  }, { passive: true });
-  window.addEventListener('touchend', e => {
-    if (touchInScrollCase) return;
-    const dy = e.changedTouches[0].clientY - touchStartY;
-    if (Math.abs(dy) < 50) return;
-    dy < 0 ? next() : prev();
-  }, { passive: true });
+  /* 只认页面里约定的交互点：不响应滚轮 / 方向键 / 上下滑动切幕 */
 
   window.Birthday = { goTo, next, prev, get current(){return current;}, get sceneId(){return scenes[current].dataset.id;}, scenes };
 })();
@@ -4289,6 +4278,7 @@
     if (hasEntered) return;
     hasEntered = true;
     giftScene.classList.remove('entering');
+    giftScene.classList.add('entered');
     clearTimeout(enterTimer);
   }
 
@@ -4442,6 +4432,7 @@
   function openBox() {
     if (isOpened) return;
     isOpened = true;
+    giftScene.classList.add('opened');
 
     const rect = boxGroup.getBoundingClientRect();
     const sceneRect = giftScene.getBoundingClientRect();
@@ -4494,7 +4485,7 @@
     clearTimeout(enterTimer);
     hasEntered = false;
     isOpened = false;
-    giftScene.classList.remove('leaving');
+    giftScene.classList.remove('leaving', 'opened', 'entered');
     boxGroup.classList.remove('open');
     boxGroup.classList.remove('ritual');
     if (beamEl) beamEl.classList.remove('on');
@@ -8439,12 +8430,6 @@
     e.stopPropagation();
     if (e.stopImmediatePropagation) e.stopImmediatePropagation();
   }
-  window.addEventListener('wheel', gate, { capture: true, passive: false });
-  window.addEventListener('keydown', function (e) {
-    if (['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft', ' '].indexOf(e.key) < 0) return;
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-    gate(e);
-  }, true);
   window.addEventListener('click', function (e) {
     if (!e.target || !e.target.closest) return;
     if (!e.target.closest('#next-btn')) return;
@@ -8618,27 +8603,11 @@
   });
   env.addEventListener('click', function (e) { e.stopPropagation(); flyToLetter(); });
 
-  /* 门控：这一幕不让滚轮/方向键直接跳过，先完成取信 */
+  /* 门控：一幕只认信箱 / 信封上的点击，滚轮方向键不再推着走 */
   function step() {
     if (state === 'idle' && entered) openMail();
     else if (state === 'ready') flyToLetter();
   }
-  window.addEventListener('wheel', function (e) {
-    if (!isActive()) return;
-    if (e.target && e.target.closest && e.target.closest('.gd-mailbox-wrap')) return;
-    if (state !== 'idle' && state !== 'ready') return;
-    e.stopImmediatePropagation();
-    e.preventDefault();
-    step();
-  }, { capture: true, passive: false });
-  window.addEventListener('keydown', function (e) {
-    if (!isActive()) return;
-    if (['ArrowDown', 'ArrowRight', 'PageDown', ' ', 'Enter'].indexOf(e.key) < 0) return;
-    if (state !== 'idle' && state !== 'ready') return;
-    e.stopImmediatePropagation();
-    e.preventDefault();
-    step();
-  }, true);
 
   window.GardenScene = { get state() { return state; } };
 })();
@@ -9772,6 +9741,7 @@
   /* ---------- 爆炸 ---------- */
   function burst(x, y, o) {
     o = o || {};
+    if (window.__boom) { try { window.__boom(); } catch (e0) {} }
     var kind = o.kind || 'chrys';
     var n = Math.round(o.n || (mobile ? 128 : 205));
     if (ps.length + n > CAP) n = Math.max(16, CAP - ps.length);
@@ -10243,7 +10213,7 @@
       var bp = sx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2050; bp.Q.value = 1.05;
       var g1 = sx.createGain();
       g1.gain.setValueAtTime(0.0001, t);
-      g1.gain.exponentialRampToValueAtTime(0.125, t + 0.008);
+      g1.gain.exponentialRampToValueAtTime(0.235, t + 0.008);
       g1.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       src.connect(bp); bp.connect(g1); g1.connect(sx.destination);
       src.start(t); src.stop(t + dur + 0.02);
@@ -10253,18 +10223,65 @@
       o.frequency.exponentialRampToValueAtTime(188, t + dur);
       var g2 = sx.createGain();
       g2.gain.setValueAtTime(0.0001, t);
-      g2.gain.exponentialRampToValueAtTime(0.07, t + 0.012);
+      g2.gain.exponentialRampToValueAtTime(0.135, t + 0.012);
       g2.gain.exponentialRampToValueAtTime(0.0001, t + dur * 1.2);
       o.connect(g2); g2.connect(sx.destination);
       o.start(t); o.stop(t + dur * 1.25);
     } catch (err) {}
   }
 
+  /* ---------- 烟花爆开：一声闷响 + 细碎火星（跟静音键同步） ---------- */
+  var boomAt = 0;
+  function boom() {
+    if (muted) return;
+    var now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (now - boomAt < 110) return;      /* 连发时别叠成噪音 */
+    boomAt = now;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!sx) sx = new AC();
+      if (sx.state === 'suspended') sx.resume();
+      var t = sx.currentTime, sr = sx.sampleRate;
+
+      /* 低音闷响 */
+      var o = sx.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(118 + Math.random() * 46, t);
+      o.frequency.exponentialRampToValueAtTime(44, t + 0.44);
+      var g1 = sx.createGain();
+      g1.gain.setValueAtTime(0.0001, t);
+      g1.gain.exponentialRampToValueAtTime(0.2, t + 0.022);
+      g1.gain.exponentialRampToValueAtTime(0.0001, t + 0.58);
+      o.connect(g1); g1.connect(sx.destination);
+      o.start(t); o.stop(t + 0.62);
+
+      /* 火星散开的沙沙声 */
+      var dur = 0.52;
+      var buf = sx.createBuffer(1, Math.ceil(sr * dur), sr);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) {
+        var k = i / d.length;
+        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - k, 5);
+      }
+      var src = sx.createBufferSource(); src.buffer = buf;
+      var lp = sx.createBiquadFilter(); lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(2800, t);
+      lp.frequency.exponentialRampToValueAtTime(430, t + dur);
+      var g2 = sx.createGain();
+      g2.gain.setValueAtTime(0.0001, t);
+      g2.gain.exponentialRampToValueAtTime(0.15, t + 0.04);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(lp); lp.connect(g2); g2.connect(sx.destination);
+      src.start(t); src.stop(t + dur + 0.05);
+    } catch (err) {}
+  }
+  window.__boom = boom;
+
   document.addEventListener('pointerdown', function (e) {
     var t = e.target;
     if (!t || !t.closest) return;
     if (t.closest('input, textarea, select')) return;
-    if (t.closest('button, [role="button"], .dot, .lt-card, .lt-env, .lt-letter, .lt-pbtn, .ga-coin, .ga-ball, .pk-item, .fw-tab')) tap();
+    if (t.closest('button, [role="button"], .dot, .lt-card, .lt-env, .lt-letter, .lt-pbtn, .ga-coin, .ga-ball, .pk-item, .fw-tab, .box-group, .gift-card, .gd-mailbox-wrap, .gd-env, .cr-scene, .gg-b, .gg-in, .case-frame, .dessert-item, .wish-hold, .wish-card, .counter-hot, .cake-front, .fr-x')) tap();
   }, true);
 })();
 </script>
