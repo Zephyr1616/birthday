@@ -2155,9 +2155,9 @@
   .lt-ch.on { animation: ltChIn .52s cubic-bezier(.25,.8,.3,1) both; }
   @keyframes ltChIn { from { opacity: 0; transform: translateY(5px); filter: blur(1.6px) } to { opacity: 1; transform: none; filter: blur(0) } }
 
-  .lt-sign { flex: 0 0 auto; padding: 8px clamp(20px, 3.2vw, 34px) 10px; text-align: right; opacity: 0;
+  .lt-sign { flex: 0 0 auto; padding: 6px clamp(20px, 3.2vw, 34px) 12px; text-align: right; opacity: 0;
     font-family: "Songti SC", "STSong", SimSun, serif; font-size: clamp(12px, 1.8vw, 13.6px);
-    color: #6D6553; letter-spacing: .08em; }
+    line-height: 1.9; color: #6D6553; letter-spacing: .12em; }
   .lt-sign.on { animation: ltLine 1s ease both; }
 
   /* 提示 */
@@ -3837,7 +3837,7 @@
             </div>
             <div class="lt-leaf lt-leaf-b" id="ltLeafB">
               <div class="lt-letter lt-letter-b" id="ltLetter2"></div>
-              <div class="lt-sign" id="ltSign">—— 洪紫琴 · 2026.12.28</div>
+              <div class="lt-sign" id="ltSign">HZQ<br>2026.12.28</div>
             </div>
           </div>
           <div class="lt-pager">
@@ -8163,14 +8163,14 @@
 
   /* ---------- 信件正文：逐字出现 ---------- */
   var LETTER_A = [
-    '亲爱的潘月灵：',
-    '又是一年的 12 月 28 日，不能亲眼见证你的第 19 个生日，只好在这里对你说一声：19 岁生日快乐！',
-    '遇见你是一件幸运的事，因为你，那段日子有了一定是快乐的理由。几年里，遇见了很多人和事，直到偶尔停下来，才明白这段友谊在心中的分量，远比我以为的更重。'
+    '亲爱的PYL：',
+    '又是一年的 12 月 28 日，不能亲眼见证你的第 19 个生日，在这里对你说一声：19 岁生日快乐！',
+    '遇见你是一件幸运的事，因为你，我可以确信地说，那段日子我很快乐。几年里，遇见了很多人和事，直到偶尔停下来，才明白这段友谊在心中的分量，远比我以为的更重。',
+    '提及初中，快乐和幸福，可能永远无法绕开「潘月灵」这个名字了。我会想念和你成为同桌的过去，不止因为你带来的快乐，更因为你本来就是一个很好的人。你的善良、耐心、真诚，于我而言弥足珍贵。我会珍藏这段美好的回忆和你的名字。'
   ];
   var LETTER_B = [
-    '提及初中，快乐和幸福，永远无法绕开「潘月灵」三个字。我会想念和你成为同桌的过去；你的善良、耐心、真诚，于我而言弥足珍贵。我会珍藏这段美好的回忆和你的名字。',
-    '写到这儿，删了又删，那些过去已经被反复翻检，忽然觉得，昨日已逝，明日未至，至少此刻写信的快乐是真切的。那此刻读信的你，是否会有一点惊喜、开心，或是疑惑？',
-    '无论怎样，祝你幸福，祝你健康，祝你前程光明。19 岁——人生的起步阶段，未来可期。我相信你，并许愿你能——做任何你想做的事，去任何你想去的地方，成为任何你想成为的人。'
+    '写到这儿，认真想过，那些过去已经被反复翻检，何必再一遍一遍搬出来，仿佛要证明什么似的。只忽然觉得，昨日已逝，明日未至，至少你给的那份感动仍留存心间，那就够了。我不知道此刻的你正以什么心情读这封信，但如果这份礼物能让你今天多一点点开心，那我的目的就已经达到了。',
+    '无论怎样，祝你幸福，祝你健康，祝你前程光明。19 岁——肆意生长，未来可期。我相信你，并祝愿你能——做任何你想做的事，去任何你想去的地方，成为任何你想成为的人。'
   ];
   var PAUSE = { '，': 105, '、': 92, '；': 110, '：': 105, '。': 165, '！': 176, '？': 176, '—': 66, '"': 70 };
 
@@ -8941,6 +8941,15 @@
   var chosenGift = -1;
   var hintTimer = 0;
 
+  /* 八张礼物图先悄悄取好，开球时第一帧就是对的图 */
+  (function preloadGifts() {
+    for (var gi = 0; gi < GIFTS.length; gi++) {
+      var pim = new Image();
+      pim.decoding = 'async';
+      pim.src = GIFTS[gi].s;
+    }
+  })();
+
   function el(parent, cls, css) {
     var e = document.createElement('i');
     e.className = cls;
@@ -9055,11 +9064,22 @@
   /* ---------- 抽到的礼物 ---------- */
   function revealGift() {
     curGift = ORDER[got.length % 8];
-    ggPic.src = GIFTS[curGift].s;
-    ggName.textContent = GIFTS[curGift].n;
-    ggDesc.textContent = GIFTS[curGift].d;
-    gcard.classList.add('show');
-    state = 'gift';
+    var g = GIFTS[curGift];
+    ggName.textContent = g.n;
+    ggDesc.textContent = g.d;
+    var put = function () {
+      gcard.classList.add('show');
+      state = 'gift';
+    };
+    /* 先把新图解码好再让卡片出现，避免先亮出上一件的缓存图 */
+    ggPic.src = g.s;
+    if (ggPic.decode) {
+      ggPic.decode().then(put, put);
+    } else {
+      var im = new Image();
+      im.onload = put; im.onerror = put;
+      im.src = g.s;
+    }
   }
   function acceptGift() {
     if (state !== 'gift') return;
@@ -10202,6 +10222,50 @@
     if (!muted) fadeTo(VOL, 900);
   });
   btn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+
+  /* ---------- 点击音效：一声很轻的纸面轻响（跟静音键同步） ---------- */
+  var sx = null;
+  function tap() {
+    if (muted) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!sx) sx = new AC();
+      if (sx.state === 'suspended') sx.resume();
+      var t = sx.currentTime, dur = 0.062, sr = sx.sampleRate;
+      var buf = sx.createBuffer(1, Math.max(64, Math.ceil(sr * dur)), sr);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) {
+        var k = i / d.length;
+        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - k, 3.4);
+      }
+      var src = sx.createBufferSource(); src.buffer = buf;
+      var bp = sx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2050; bp.Q.value = 1.05;
+      var g1 = sx.createGain();
+      g1.gain.setValueAtTime(0.0001, t);
+      g1.gain.exponentialRampToValueAtTime(0.125, t + 0.008);
+      g1.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(bp); bp.connect(g1); g1.connect(sx.destination);
+      src.start(t); src.stop(t + dur + 0.02);
+
+      var o = sx.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(345, t);
+      o.frequency.exponentialRampToValueAtTime(188, t + dur);
+      var g2 = sx.createGain();
+      g2.gain.setValueAtTime(0.0001, t);
+      g2.gain.exponentialRampToValueAtTime(0.07, t + 0.012);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + dur * 1.2);
+      o.connect(g2); g2.connect(sx.destination);
+      o.start(t); o.stop(t + dur * 1.25);
+    } catch (err) {}
+  }
+
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('input, textarea, select')) return;
+    if (t.closest('button, [role="button"], .dot, .lt-card, .lt-env, .lt-letter, .lt-pbtn, .ga-coin, .ga-ball, .pk-item, .fw-tab')) tap();
+  }, true);
 })();
 </script>
 
